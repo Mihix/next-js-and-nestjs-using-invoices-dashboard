@@ -2,6 +2,14 @@ import axios from 'axios';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000';
 
+export const API_ORIGIN = (() => {
+  try {
+    return new URL(BASE_URL).origin;
+  } catch {
+    return BASE_URL.replace(/\/api\/?$/, '');
+  }
+})();
+
 const apiClient = axios.create({
   baseURL: BASE_URL,
 });
@@ -29,6 +37,7 @@ export interface SessionUser {
   id: number;
   name: string;
   email: string;
+  photoUrl?: string | null;
 }
 
 export interface AuthResponse {
@@ -114,6 +123,15 @@ export async function getMe(): Promise<SessionUser> {
 
 export async function updateProfile(input: UpdateProfileInput): Promise<UpdateProfileResponse> {
   const response = await apiClient.patch<UpdateProfileResponse>('/api/auth/profile', input);
+  return response.data;
+}
+
+export async function uploadProfilePhoto(file: File): Promise<UpdateProfileResponse> {
+  const formData = new FormData();
+  formData.append('photo', file);
+
+  const response = await apiClient.post<UpdateProfileResponse>('/api/auth/profile/photo', formData);
+
   return response.data;
 }
 

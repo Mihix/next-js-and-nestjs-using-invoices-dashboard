@@ -5,7 +5,7 @@ import axios from 'axios';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { clearSession, getToken, getUser, updateStoredUser } from '@/lib/auth';
-import { getMe, updateProfile } from '@/lib/api';
+import { API_ORIGIN, getMe, updateProfile, uploadProfilePhoto } from '@/lib/api';
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -15,6 +15,9 @@ export default function ProfilePage() {
   const [changePassword, setChangePassword] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [selectedPhoto, setSelectedPhoto] = useState<File | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -46,6 +49,7 @@ export default function ProfilePage() {
     if (localUser) {
       setName(localUser.name);
       setEmail(localUser.email);
+      setPhotoUrl(localUser.photoUrl ?? null);
     }
 
     const loadMe = async () => {
@@ -53,6 +57,7 @@ export default function ProfilePage() {
         const me = await getMe();
         setName(me.name);
         setEmail(me.email);
+        setPhotoUrl(me.photoUrl ?? null);
       } catch {
         setError('Could not load your profile.');
       } finally {
@@ -91,6 +96,7 @@ export default function ProfilePage() {
       setCurrentPassword('');
       setNewPassword('');
       setChangePassword(false);
+      setPhotoUrl(result.user.photoUrl ?? null);
       setSuccess('Profile updated successfully.');
     } catch (errorValue: unknown) {
       setError(getApiErrorMessage(errorValue, 'Failed to update profile.'));
@@ -102,6 +108,35 @@ export default function ProfilePage() {
   const handleLogout = () => {
     clearSession();
     router.push('/login');
+  };
+
+  const displayPhotoUrl = photoUrl
+    ? photoUrl.startsWith('http')
+      ? photoUrl
+      : `${API_ORIGIN}${photoUrl}`
+    : null;
+
+  const handlePhotoUpload = async () => {
+    if (!selectedPhoto) {
+      setError('Please select an image first.');
+      return;
+    }
+
+    try {
+      setError(null);
+      setSuccess(null);
+      setUploadingPhoto(true);
+
+      const result = await uploadProfilePhoto(selectedPhoto);
+      updateStoredUser(result.user);
+      setPhotoUrl(result.user.photoUrl ?? null);
+      setSelectedPhoto(null);
+      setSuccess('Profile photo uploaded successfully.');
+    } catch (errorValue: unknown) {
+      setError(getApiErrorMessage(errorValue, 'Failed to upload profile photo.'));
+    } finally {
+      setUploadingPhoto(false);
+    }
   };
 
   return (
@@ -136,6 +171,39 @@ export default function ProfilePage() {
               <p className="font-semibold text-black">Loading profile...</p>
             ) : (
               <form className="space-y-4" onSubmit={onSubmit}>
+                <div className="rounded-lg border border-slate-200 p-3">
+                  <p className="mb-2 text-sm font-bold text-black">Profile Photo</p>
+                  <div className="flex flex-col gap-3 md:flex-row md:items-center">
+                    {displayPhotoUrl ? (
+                      <img
+                        src={displayPhotoUrl}
+                        alt="Profile"
+                        className="h-20 w-20 rounded-full border border-slate-300 object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-20 w-20 items-center justify-center rounded-full border border-slate-300 bg-slate-100 text-xs font-bold text-slate-500">
+                        NO PHOTO
+                      </div>
+                    )}
+                    <div className="flex-1">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="w-full rounded border border-slate-300 p-2 text-sm font-semibold text-black"
+                        onChange={(e) => setSelectedPhoto(e.target.files?.[0] ?? null)}
+                      />
+                      <button
+                        type="button"
+                        onClick={handlePhotoUpload}
+                        disabled={uploadingPhoto}
+                        className="mt-2 rounded bg-slate-900 px-3 py-2 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-60"
+                      >
+                        {uploadingPhoto ? 'Uploading...' : 'Upload Photo'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
                 <div>
                   <label className="mb-1 block text-sm font-bold text-black">Name</label>
                   <input

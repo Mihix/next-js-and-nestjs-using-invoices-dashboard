@@ -16,6 +16,7 @@ import {
   type InvoiceSummary,
   updateInvoice,
 } from '@/lib/api';
+import { InvoiceAssistantWidget } from './invoice-assistant-widget';
 
 type StatusFilter = 'ALL' | InvoiceStatus;
 
@@ -381,6 +382,7 @@ export default function DashboardPage() {
           </div>
         </section>
       </div>
+      <InvoiceAssistantWidget />
     </main>
   );
 }

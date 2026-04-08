@@ -2,6 +2,7 @@ export interface SessionUser {
   id: number;
   name: string;
   email: string;
+  photoUrl?: string | null;
 }
 
 const TOKEN_KEY = 'auth_token';
